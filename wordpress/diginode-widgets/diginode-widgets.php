@@ -3,7 +3,7 @@
  * Plugin Name:       DigiNode Widgets
  * Plugin URI:        https://github.com/DigiNode-Tools/diginode-widgets
  * Description:       Show the latest DigiNode Tools release on your site with the [diginode_latest_release] shortcode.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 5.0
  * Requires PHP:      7.4
  * Author:            Olly Stedall (saltedlolly)
@@ -82,7 +82,8 @@ function diginode_widgets_has_unreleased_notes( $d ) {
 }
 
 /**
- * The next release Tuesday from today (the schedule's first_release_day, then every every_days days), as YYYY-MM-DD.
+ * The next release Tuesday (the schedule's first_release_day, then every every_days days), as YYYY-MM-DD.
+ * Today counts only before 10:00 UK, when that day's release starts.
  */
 function diginode_widgets_next_release_day( $d ) {
 	$s = isset( $d['schedule'] ) && is_array( $d['schedule'] ) ? $d['schedule'] : array();
@@ -94,7 +95,12 @@ function diginode_widgets_next_release_day( $d ) {
 		return '';   // Not a sensible schedule - don't show a next release date
 	}
 	$first = strtotime( $s['first_release_day'] . ' 00:00:00 UTC' );
-	$today = strtotime( gmdate( 'Y-m-d' ) . ' 00:00:00 UTC' );
+	// Today in the UK; a release day only counts until 10:00 UK, when that day's release starts.
+	$uk    = new DateTime( 'now', new DateTimeZone( 'Europe/London' ) );
+	$today = strtotime( $uk->format( 'Y-m-d' ) . ' 00:00:00 UTC' );
+	if ( (int) $uk->format( 'G' ) >= 10 ) {
+		$today += DAY_IN_SECONDS;
+	}
 	$every = $every_days * DAY_IN_SECONDS;
 	$next  = $first;
 	if ( $today > $first ) {
@@ -197,7 +203,7 @@ function diginode_widgets_styles() {
 .dlr-banner.dlr-one-line p{display:inline}
 .dlr-banner.dlr-one-line .dlr-summary::before{content:" \2014  "}
 ';
-	wp_register_style( 'diginode-widgets', false, array(), '1.0.1' );
+	wp_register_style( 'diginode-widgets', false, array(), '1.0.2' );
 	wp_enqueue_style( 'diginode-widgets' );
 	wp_add_inline_style( 'diginode-widgets', $css );
 }

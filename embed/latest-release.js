@@ -50,13 +50,22 @@
     }
   }
 
-  // The next release Tuesday from today (first_release_day, then every every_days days)
+  // The next release Tuesday (first_release_day, then every every_days days), counting today only before 10:00 UK
   function nextReleaseDay(schedule) {
     if (!schedule || !/^\d{4}-\d{2}-\d{2}$/.test(schedule.first_release_day || "")) return "";
     var every = parseInt(schedule.every_days, 10);
     if (!(every >= 1 && every <= 366)) return "";   // Not a sensible schedule - don't show a next release date
     var day = 86400000, first = Date.parse(schedule.first_release_day + "T00:00:00Z");
-    var now = new Date(), today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    // Today in the UK; a release day only counts until 10:00 UK, when that day's release starts
+    var today;
+    try {
+      var uk = {}, parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+      for (var j = 0; j < parts.length; j++) uk[parts[j].type] = parts[j].value;
+      today = Date.UTC(+uk.year, +uk.month - 1, +uk.day) + (+uk.hour >= 10 ? day : 0);
+    } catch (e) {
+      var now = new Date();
+      today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + (now.getUTCHours() >= 10 ? day : 0);
+    }
     var next = first;
     if (today > first) next = first + Math.ceil((today - first) / day / every) * every * day;
     return new Date(next).toISOString().slice(0, 10);
